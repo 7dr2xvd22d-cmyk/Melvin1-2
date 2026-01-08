@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Clicker Game</title>
+    <style>
+        :root {
+            --bitcoin-orange: #f7931a;
+            --dark-bg: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .balance-container {
+            font-size: 2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: 50px;
+            border: 2px solid var(--bitcoin-orange);
+            box-shadow: 0 0 15px rgba(247, 147, 26, 0.3);
+        }
+
+        .btc-icon {
+            color: var(--bitcoin-orange);
+            font-weight: bold;
+        }
+
+        /* Geometriske Figurer */
+        .shape-container {
+            display: flex;
+            gap: 40px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .shape {
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.5));
+        }
+
+        .shape:active {
+            transform: scale(0.9);
+        }
+
+        .circle {
+            width: 100px;
+            height: 100px;
+            background: #e74c3c;
+            border-radius: 50%;
+        }
+
+        .square {
+            width: 100px;
+            height: 100px;
+            background: #3498db;
+        }
+
+        .triangle {
+            width: 0;
+            height: 0;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 100px solid #2ecc71;
+        }
+
+        /* Butikk */
+        .shop {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .shop h2 {
+            text-align: center;
+            color: var(--bitcoin-orange);
+            margin-top: 0;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #444;
+            transition: background 0.2s;
+        }
+
+        .shop-item:last-child {
+            border-bottom: none;
+        }
+
+        .shop-item.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .item-info b {
+            display: block;
+            font-size: 1.1rem;
+        }
+
+        .buy-btn {
+            background: var(--bitcoin-orange);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .buy-btn:hover {
+            background: #e17e09;
+        }
+
+        .stats {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Bitcoin Shape Miner</h1>
+        <div class="balance-container">
+            <span id="balance">0</span> <span class="btc-icon">₿</span>
+        </div>
+        <div class="stats">
+            Inntjening per klikk: <span id="per-click">1</span> ₿
+        </div>
+    </div>
+
+    <div class="shape-container">
+        <div class="shape circle" onclick="mineBitcoin()"></div>
+        <div class="shape square" onclick="mineBitcoin()"></div>
+        <div class="shape triangle" onclick="mineBitcoin()"></div>
+    </div>
+
+    <div class="shop">
+        <h2>Butikk</h2>
+        
+        <div class="shop-item" id="item1">
+            <div class="item-info">
+                <b>1. Computer</b>
+                <span>Pris: 200 ₿ (+2 per klikk)</span>
+            </div>
+            <button class="buy-btn" onclick="buyUpgrade(200, 2, 'item1')">Kjøp</button>
+        </div>
+
+        <div class="shop-item" id="item2">
+            <div class="item-info">
+                <b>2. Worker</b>
+                <span>Pris: 500 ₿ (+4 per klikk)</span>
+            </div>
+            <button class="buy-btn" onclick="buyUpgrade(500, 4, 'item2')">Kjøp</button>
+        </div>
+
+        <div class="shop-item" id="item3">
+            <div class="item-info">
+                <b>3. Better WiFi</b>
+                <span>Pris: 1200 ₿ (+6 per klikk)</span>
+            </div>
+            <button class="buy-btn" onclick="buyUpgrade(1200, 6, 'item3')">Kjøp</button>
+        </div>
+
+        <div class="shop-item" id="item4">
+            <div class="item-info">
+                <b>4. Office with Workers</b>
+                <span>Pris: 3000 ₿ (+8 per klikk)</span>
+            </div>
+            <button class="buy-btn" onclick="buyUpgrade(3000, 8, 'item4')">Kjøp</button>
+        </div>
+    </div>
+
+    <script>
+        let bitcoinCount = 0;
+        let btcPerClick = 1;
+
+        const balanceDisplay = document.getElementById('balance');
+        const perClickDisplay = document.getElementById('per-click');
+
+        function updateDisplay() {
+            balanceDisplay.innerText = Math.floor(bitcoinCount);
+            perClickDisplay.innerText = btcPerClick;
+            
+            // Sjekk om knapper skal være aktive (visuell feedback)
+            checkButtons();
+        }
+
+        function mineBitcoin() {
+            bitcoinCount += btcPerClick;
+            updateDisplay();
+        }
+
+        function buyUpgrade(price, bonus, elementId) {
+            if (bitcoinCount >= price) {
+                bitcoinCount -= price;
+                btcPerClick += bonus;
+                
+                // Gjør oppgraderingen "kjøpt" eller skaler prisen
+                const item = document.getElementById(elementId);
+                item.style.backgroundColor = "#3d3d3d";
+                
+                updateDisplay();
+                alert("Oppgradering kjøpt! Du får nå " + btcPerClick + " ₿ per klikk.");
+            } else {
+                alert("Du har ikke nok Bitcoin!");
+            }
+        }
+
+        function checkButtons() {
+            // Logikk for å deaktivere knapper man ikke har råd til kan legges her
+            // For enkelhets skyld lar vi alerten håndtere det nå.
+        }
+
+        // Initial oppdatering
+        updateDisplay();
+    </script>
+</body>
+</html>
